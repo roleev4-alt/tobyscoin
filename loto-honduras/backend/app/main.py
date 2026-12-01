@@ -13,6 +13,8 @@ import threading
 import urllib.request
 import uuid
 
+import numpy as np
+
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -26,6 +28,7 @@ from .config import (MODEL_PRESETS, COMPONENTS, DEFAULT_COMBO_WEIGHTS, DEFAULT_O
                      NUM_MIN, PICK, STRATEGIES, ModelConfig)
 from .db import Store, dataset_hash, result_hash
 from .engine import portfolio_hash
+from .coverage import MAX_TICKETS, recommend as coverage_recommend
 from .fairness import audit as fairness_audit
 from .live import PLAN as LIVE_PLAN, evaluate as live_evaluate
 from .engine import generate_portfolios, portfolio_report, random_report
@@ -81,7 +84,13 @@ class TextImport(BaseModel):
 
 class LiveFreeze(BaseModel):
     fecha_sorteo: date
-    version: str = "v1.0"
+    version: str = "v1.2"
+    jugadas: int = 10
+
+
+class CoverageRequest(BaseModel):
+    jugadas: int = 5
+    seed: int = 20251001
 
 
 class LiveManual(BaseModel):
@@ -477,12 +486,38 @@ def _check_not_played(fecha: date):
         raise HTTPException(409, "Ese sorteo ya tiene resultado cargado: solo se pueden congelar jugadas ANTES del sorteo.")
 
 
+@app.post("/api/coverage")
+def coverage(req: CoverageRequest):
+    """Método principal v1.2: diseño de cobertura + anti-popularidad (no predice números)."""
+    if not 1 <= req.jugadas <= MAX_TICKETS:
+        raise HTTPException(400, f"La cantidad de jugadas debe estar entre 1 y {MAX_TICKETS}.")
+    history = store.draws()
+    out = coverage_recommend(history, req.jugadas, req.seed)
+    out["hash"] = portfolio_hash(np.array([j["combinacion"] for j in out["jugadas"]]))
+    out["sorteos_usados"] = len(history)
+    return clean(out)
+
+
 @app.post("/api/live/freeze")
 def live_freeze(req: LiveFreeze):
-    if req.version not in MODEL_PRESETS:
-        raise HTTPException(400, f"Versión desconocida: {req.version}")
     _check_not_played(req.fecha_sorteo)
     history = [d for d in store.draws() if d.fecha < req.fecha_sorteo]
+    if req.version == "v1.2":
+        if not 1 <= req.jugadas <= MAX_TICKETS:
+            raise HTTPException(400, f"La cantidad de jugadas debe estar entre 1 y {MAX_TICKETS}.")
+        rec = coverage_recommend(history, req.jugadas, 20251001)
+        combos = np.array([j["combinacion"] for j in rec["jugadas"]])
+        h = portfolio_hash(combos)
+        try:
+            live_id = store.add_live(req.fecha_sorteo.isoformat(), "v1.2", "app",
+                                     history[-1].fecha.isoformat() if history else None, len(history),
+                                     dataset_hash(history), {"metodo": "cobertura", "version": rec["version"]},
+                                     combos.tolist(), h, f"{req.jugadas} jugadas (cobertura + anti-popularidad)")
+        except Exception:
+            raise HTTPException(409, "Ya hay jugadas congeladas para ese sorteo y esa versión.")
+        return clean({"id": live_id, "hash": h, "combinaciones": combos.tolist()})
+    if req.version not in MODEL_PRESETS:
+        raise HTTPException(400, f"Versión desconocida: {req.version}")
     require_draws(history, 20)
     cfg = build_config(MODEL_PRESETS[req.version]["config"])
     res = generate_portfolios(history, cfg)

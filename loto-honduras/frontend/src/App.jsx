@@ -13,7 +13,7 @@ const TABS = [
   ["datos", "Datos históricos"],
   ["analisis", "Análisis"],
   ["indices", "Índices"],
-  ["portafolio", "Portafolio"],
+  ["portafolio", "Jugadas"],
   ["laboratorio", "Laboratorio / Backtesting"],
   ["envivo", "Prueba en vivo"],
   ["auditoria", "Auditoría y versiones"],
@@ -116,7 +116,7 @@ export default function App() {
       </main>
       <footer className="wrap">
         {info && <Disclaimer text={info.advertencia} />}
-        <p className="mt-s">Modelo v{info?.version_modelo} · Herramienta estadística experimental. No predice resultados ni garantiza premios.</p>
+        <p className="mt-s">Método principal v1.2 (cobertura + anti-popularidad) · modelos de patrones v{info?.version_modelo} y v1.1 (experimentales) · No predice resultados ni garantiza premios.</p>
       </footer>
       {modal && (
         <Modal onClose={() => setModal(null)}>

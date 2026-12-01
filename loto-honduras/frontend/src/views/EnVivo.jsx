@@ -20,7 +20,8 @@ export default function EnVivo() {
   const c = useColors();
   const [data, setData] = useState(null);
   const [fecha, setFecha] = useState(nextDrawDate());
-  const [version, setVersion] = useState("v1.0");
+  const [version, setVersion] = useState("v1.2");
+  const [jugadas, setJugadas] = useState(5);
   const [manual, setManual] = useState({ fecha: nextDrawDate(), nombre: "mis jugadas", texto: "" });
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -35,7 +36,7 @@ export default function EnVivo() {
   };
 
   const freeze = () => run(async () => {
-    const r = await api.post("/live/freeze", { fecha_sorteo: fecha, version });
+    const r = await api.post("/live/freeze", { fecha_sorteo: fecha, version, jugadas });
     setMsg(`Jugadas ${version} congeladas para el ${fmtDate(fecha)} · hash ${r.hash}`);
   });
   const saveManual = () => run(async () => {
@@ -62,6 +63,7 @@ export default function EnVivo() {
           <tr><td>Tamaño previsto</td><td>{plan.sorteos_objetivo} sorteos ({plan.sorteos_objetivo * 10} jugadas)</td></tr>
           <tr><td>Prueba</td><td>{plan.prueba} · α = {plan.alfa}</td></tr>
           <tr><td>Regla de parada</td><td>{plan.regla_de_parada}</td></tr>
+          {plan.nota_cambio && <tr><td>Cambio de método</td><td>{plan.nota_cambio}</td></tr>}
         </tbody></table>
       </Card>
 
@@ -108,10 +110,14 @@ export default function EnVivo() {
             <label className="f">Fecha del sorteo<input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
             <label className="f">Versión
               <select value={version} onChange={(e) => setVersion(e.target.value)}>
-                <option value="v1.0">v1.0 — original (plan principal)</option>
-                <option value="v1.1">v1.1 — + anti-popularidad</option>
+                <option value="v1.2">v1.2 — cobertura + anti-popularidad (principal)</option>
+                <option value="v1.0">v1.0 — análisis de patrones (experimental)</option>
+                <option value="v1.1">v1.1 — patrones + anti-popularidad (experimental)</option>
               </select>
             </label>
+            {version === "v1.2" && (
+              <label className="f">Jugadas<input type="number" min="1" max="30" style={{ width: 70 }} value={jugadas} onChange={(e) => setJugadas(Number(e.target.value))} /></label>
+            )}
             <button className="btn primary" style={{ alignSelf: "flex-end" }} disabled={busy || !fecha} onClick={freeze}>Congelar</button>
           </div>
           <p className="small sub">Puede congelar ambas versiones para el mismo sorteo y compararlas. Juegue la que prefiera: las dos tienen la misma probabilidad de acierto; v1.1 evita combinaciones populares.</p>

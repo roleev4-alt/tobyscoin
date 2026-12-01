@@ -22,14 +22,18 @@ from scipy import stats as sps
 
 from . import stats as st
 from .backtest import monte_carlo
+from .coverage import exact_probabilities
 from .config import PICK, PORTFOLIO_SIZE
 from .engine import make_rng
 from .validation import Draw
 
 EXPECTED = PICK * PICK / st.N
 PLAN = {
-    "version_principal": "v1.0",
-    "metrica": "Aciertos promedio por jugada",
+    "version_principal": "v1.2",
+    "nota_cambio": ("El 01/12/2026 el método principal pasó a v1.2 (cobertura + anti-popularidad). Los modelos de "
+                    "análisis de patrones (v1.0 y v1.1) siguen como experimentales y se evalúan por separado."),
+    "metrica": ("v1.2: sorteos con alguna jugada de 3+ aciertos frente a lo esperado por su probabilidad exacta; "
+                "experimentales: aciertos promedio por jugada"),
     "hipotesis_nula": f"Igual al azar ({EXPECTED:.3f} aciertos por jugada)",
     "sorteos_objetivo": 100,
     "alfa": 0.05,
@@ -52,6 +56,17 @@ def detectable_effect(n_draws: int, power: float = 0.80, alpha: float = 0.05) ->
             "mejora_relativa_pct": round(100 * float(delta) / EXPECTED, 1)}
 
 
+_PROB_CACHE: dict = {}
+
+
+def prob_any_3(combos: list) -> float:
+    """Probabilidad exacta, decidida ANTES del sorteo, de que alguna jugada tenga 3+ aciertos."""
+    key = tuple(tuple(c) for c in combos)
+    if key not in _PROB_CACHE:
+        _PROB_CACHE[key] = exact_probabilities(combos)[3]
+    return _PROB_CACHE[key]
+
+
 def evaluate(entries: list[dict], draws: list[Draw], sims: int = 5000) -> dict:
     by_date = {d.fecha.isoformat(): d.numeros for d in draws}
     rows = []
@@ -59,6 +74,7 @@ def evaluate(entries: list[dict], draws: list[Draw], sims: int = 5000) -> dict:
         res = by_date.get(e["fecha_sorteo"])
         row = {k: e[k] for k in ("id", "creado", "fecha_sorteo", "version", "origen", "historial_hasta",
                                  "historial_n", "hash", "nota", "combos")}
+        row["prob_3_mas"] = round(prob_any_3(e["combos"]) * 100, 1)
         if res is None:
             row.update(estado="pendiente", resultado=None, aciertos=None)
         else:
@@ -74,27 +90,31 @@ def evaluate(entries: list[dict], draws: list[Draw], sims: int = 5000) -> dict:
         info = {"version": version, "sorteos_evaluados": n, "pendientes": sum(
             1 for r in rows if r["version"] == version and r["estado"] == "pendiente")}
         if n:
-            H = np.array([r["aciertos"] for r in ev])
-            mean = float(H.mean())
+            flat = np.concatenate([np.array(r["aciertos"]) for r in ev])  # admite sorteos con distinta cantidad de jugadas
+            per_draw = np.array([np.mean(r["aciertos"]) for r in ev])
+            mean = float(flat.mean())
             test_draws = [Draw(date.fromisoformat(r["fecha_sorteo"]), tuple(r["resultado"])) for r in ev]
             mc = monte_carlo(test_draws, sims, make_rng(777, None, n))["hits"].mean(axis=(1, 2))
             p = float((1 + (mc >= mean - 1e-12).sum()) / (1 + sims))
-            se = float(H.mean(axis=1).std(ddof=1) / np.sqrt(n)) if n > 1 else None
+            se = float(per_draw.std(ddof=1) / np.sqrt(n)) if n > 1 else None
+            cum, tot = [], 0
+            for i, r in enumerate(ev):
+                tot += len(r["aciertos"])
+                cum.append({"fecha": r["fecha_sorteo"],
+                            "promedio_acumulado": round(float(sum(sum(x["aciertos"]) for x in ev[:i + 1]) / tot), 3)})
             info.update({
-                "jugadas": int(H.size), "aciertos_totales": int(H.sum()),
+                "jugadas": int(flat.size), "aciertos_totales": int(flat.sum()),
                 "promedio": round(mean, 3), "esperado_azar": round(EXPECTED, 3),
                 "diferencia": round(mean - EXPECTED, 3),
                 "ic95": [round(mean - 1.96 * se, 3), round(mean + 1.96 * se, 3)] if se else None,
                 "p_valor": round(p, 4),
                 "percentil_vs_azar": round(float((mc < mean).mean() * 100), 1),
-                "distribucion": {str(k): int((H == k).sum()) for k in range(PICK + 1)},
-                "sorteos_con_3_o_mas": int((H.max(axis=1) >= 3).sum()),
-                "esperado_sorteos_con_3_o_mas": round(n * (1 - (1 - sum(
-                    sps.hypergeom(st.N, PICK, PICK).pmf(k) for k in range(3, PICK + 1))) ** PORTFOLIO_SIZE), 1),
-                "mejor_resultado": int(H.max()),
+                "distribucion": {str(k): int((flat == k).sum()) for k in range(PICK + 1)},
+                "sorteos_con_3_o_mas": int(sum(1 for r in ev if max(r["aciertos"]) >= 3)),
+                "esperado_sorteos_con_3_o_mas": round(sum(r["prob_3_mas"] for r in ev) / 100, 1),
+                "mejor_resultado": int(flat.max()),
                 "avance_pct": round(100 * n / PLAN["sorteos_objetivo"], 1),
-                "evolucion": [{"fecha": r["fecha_sorteo"], "promedio_acumulado": round(float(H[:i + 1].mean()), 3)}
-                              for i, r in enumerate(ev)],
+                "evolucion": cum,
             })
             if n < PLAN["sorteos_objetivo"]:
                 info["lectura"] = (f"Avance {n} de {PLAN['sorteos_objetivo']} sorteos. Según el plan pre-registrado, "

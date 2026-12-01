@@ -22,7 +22,9 @@ PRIMEROS PASOS
      También acepta CSV/Excel y captura manual. Juego: 6 números del 01 al 33.
      Luego pulse «Usar todo el historial cargado» para fijar el período.
      También puede cargar la demo sintética (NO son resultados reales).
-  2. Recorra Análisis → Índices → Portafolio → Laboratorio.
+  2. Pestaña «Jugadas»: elija cuántas jugadas quiere y pulse «Generar jugadas»
+     (método principal v1.2: cobertura + anti-popularidad).
+  3. Pestaña «Prueba en vivo»: congele sus jugadas antes de cada sorteo para medirlas.
 
 Sus datos se guardan en backend/loto.db (en su computadora).
 

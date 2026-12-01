@@ -41,6 +41,58 @@ function Similarity({ m }) {
   );
 }
 
+function Recomendadas() {
+  const { info } = useApp();
+  const [n, setN] = useState(5);
+  const [r, setR] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const gen = async (jugadas = n) => {
+    setBusy(true); setErr("");
+    try { setR(await api.post("/coverage", { jugadas })); } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
+  const rows = r ? ["2", "3", "4", "6"].map((k) => ({ k, label: k === "6" ? "6 (premio mayor)" : `${k} o más`, mine: r.probabilidades[k], ref: r.referencia_azar[k] })) : [];
+  return (
+    <Card title="Jugadas recomendadas — método v1.2 (principal)"
+      sub="Diseño de cobertura + anti-popularidad. No predice números: reparte los números entre sus boletos para maximizar la probabilidad exacta de que alguno tenga premio, y evita combinaciones populares para compartir menos un premio.">
+      <div className="row">
+        <label className="f">Cantidad de jugadas
+          <input type="number" min="1" max="30" style={{ width: 90 }} value={n} onChange={(e) => setN(Number(e.target.value))} />
+        </label>
+        <button className="btn primary" style={{ alignSelf: "flex-end" }} disabled={busy} onClick={() => gen()}>{busy ? "Calculando…" : "Generar jugadas"}</button>
+      </div>
+      {err && <Notice kind="danger"><b>Error: </b>{err}</Notice>}
+      {r && (
+        <div className="mt">
+          {r.jugadas.map((j) => (
+            <div key={j.opcion} className="play">
+              <div className="opt">OPCIÓN {pad(j.opcion)}</div>
+              <Balls nums={j.combinacion} />
+              <div className="score small">popularidad {fmt(j.popularidad, 0)}</div>
+            </div>
+          ))}
+          <div className="grid g2 mt">
+            <div>
+              <h4>Probabilidad exacta de que al menos un boleto tenga…</h4>
+              <SimpleTable rows={rows} cols={[
+                { k: "label", h: "Aciertos", l: 1 },
+                { k: "mine", h: "Estas jugadas", f: (x) => <b>{x.k === "6" ? `1 en ${r.premio_mayor_1_en.toLocaleString("es")}` : `${fmt(x.mine, 1)}%`}</b> },
+                { k: "ref", h: "Jugadas al azar", f: (x) => (x.k === "6" ? `1 en ${r.premio_mayor_1_en.toLocaleString("es")}` : `${fmt(x.ref, 1)}%`) },
+              ]} />
+            </div>
+            <div className="small">
+              <p><b>Números cubiertos:</b> {r.numeros_cubiertos} de {info.rango[1]}{r.fuera_del_juego.length ? ` · fuera: ${r.fuera_del_juego.map(pad).join(", ")}` : ""}</p>
+              <p><b>Máximo de números compartidos entre dos jugadas:</b> {r.max_compartidos}</p>
+              <p><b>Popularidad promedio:</b> {fmt(r.popularidad_promedio, 0)}/100 · <b>hash</b> {r.hash}</p>
+              <p className="sub">{r.explicacion} Para registrarlas en la prueba en vivo, use «Prueba en vivo» → Congelar → v1.2.</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export default function Portafolio() {
   const { config, setConfig, periodo, portfolio, setPortfolio, openCombo, backtest, setTab, info } = useApp();
   const c = useColors();
@@ -68,7 +120,11 @@ export default function Portafolio() {
 
   return (
     <div className="grid">
-      <Card title="Configuración del portafolio" sub="Las 10 jugadas se optimizan como un único portafolio: calidad estadística + diversidad + cobertura − redundancia.">
+      <Recomendadas />
+      <Notice kind="warn"><b>Experimental — análisis de patrones (modelos v1.0 y v1.1).</b> Las secciones siguientes ordenan números según
+        frecuencias, pares y tendencias. La prueba en vivo y la auditoría de equidad no mostraron que esto aporte frente al azar; se mantiene
+        solo para seguir midiéndolo.</Notice>
+      <Card title="Configuración del portafolio (experimental)" sub="Las 10 jugadas se optimizan como un único portafolio: calidad estadística + diversidad + cobertura − redundancia.">
         {Object.keys(presets).length > 0 && (
           <div className="row" style={{ marginBottom: 10 }}>
             <span className="small sub">Versión del modelo:</span>

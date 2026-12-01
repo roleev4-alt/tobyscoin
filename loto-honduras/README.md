@@ -110,6 +110,22 @@ reproducibilidad). Si alguno falla, el experimento se declara inválido.
 pesos, parámetros, seed, versión y resultado (hash). «Reproducir análisis» lo recalcula y compara
 los hashes. Las versiones del modelo se comparan por desempeño **fuera de muestra**.
 
+## Método principal v1.2 — cobertura + anti-popularidad
+
+Desde el 01/12/2026 el método principal **no intenta predecir números** (la prueba en vivo y la
+auditoría de equidad mostraron que el análisis de patrones rinde igual que el azar). En su lugar
+optimiza lo que sí se puede mejorar (`backend/app/coverage.py`, pestaña «Jugadas»):
+
+- **Cobertura:** reparte los números entre los boletos con el menor número de repetidos y maximiza la
+  probabilidad **exacta** —calculada sobre las 1,107,568 combinaciones posibles— de que al menos un
+  boleto tenga 3+ aciertos. Ejemplos: 5 jugadas 28.5% (azar 25.7%), 10 jugadas 50.9% (azar 44.8%),
+  20 jugadas 79.3% (azar 69.5%). El premio mayor no se puede mejorar.
+- **Anti-popularidad:** entre repartos equivalentes elige el que menos se parece a lo que juega la
+  mayoría, para compartir menos un premio si se gana.
+
+La prueba en vivo evalúa v1.2 por la cantidad de sorteos con alguna jugada de 3+ aciertos frente a lo
+esperado por su probabilidad exacta. Los modelos de patrones v1.0/v1.1 quedan como **experimentales**.
+
 ## Módulos de los «profesionales» (v1.1)
 
 - **Auditoría de equidad** (auditor de juegos / ingeniero) — `backend/app/fairness.py`, en Laboratorio.
