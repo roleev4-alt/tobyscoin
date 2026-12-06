@@ -28,7 +28,7 @@ from .popularity import popularity
 from .validation import Draw
 
 VERSION = "1.2.0"
-MAX_TICKETS = 30
+MAX_TICKETS = 60
 MAX_POPULARITY = 0.35
 
 
@@ -126,6 +126,27 @@ def recommend(history: list[Draw], n: int, seed: int = 20251001, iterations: int
             val = float((c > 0).mean())
             if val > cur + 1e-12:
                 T, H[i], cnt3, cur = trial, h_new, c.astype(np.int16), val
+        # Reparación: ningún boleto puede quedar por encima del límite de popularidad
+        # (los bloques iniciales no pasan por el filtro de la búsqueda local).
+        for i in range(n):
+            if pop_of(T[i:i + 1])[0] <= MAX_POPULARITY and _structure_ok(T[i:i + 1], lo, hi):
+                continue
+            best_fix = None
+            for _ in range(400):
+                new_t = T[i].copy()
+                new_t[rng.integers(PICK)] = rng.choice([x for x in nums if x not in T[i]])
+                new_t = np.sort(new_t)
+                if any((new_t == T[k]).all() for k in range(n) if k != i):
+                    continue
+                if not _structure_ok(new_t[None], lo, hi) or pop_of(new_t[None])[0] > MAX_POPULARITY:
+                    continue
+                h_new = _ticket_hits(new_t)
+                c = cnt3 - (H[i] >= 3) + (h_new >= 3)
+                val = float((c > 0).mean())
+                if best_fix is None or val > best_fix[0]:
+                    best_fix = (val, new_t, h_new, c)
+            if best_fix:
+                T[i], H[i], cnt3 = best_fix[1], best_fix[2], best_fix[3].astype(np.int16)
     T = np.sort(T, axis=1)
     T = T[np.lexsort(T.T[::-1])]
     pop = pop_of(T)

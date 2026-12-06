@@ -116,7 +116,7 @@ export default function EnVivo() {
               </select>
             </label>
             {version === "v1.2" && (
-              <label className="f">Jugadas<input type="number" min="1" max="30" style={{ width: 70 }} value={jugadas} onChange={(e) => setJugadas(Number(e.target.value))} /></label>
+              <label className="f">Jugadas<input type="number" min="1" max="60" style={{ width: 70 }} value={jugadas} onChange={(e) => setJugadas(Number(e.target.value))} /></label>
             )}
             <button className="btn primary" style={{ alignSelf: "flex-end" }} disabled={busy || !fecha} onClick={freeze}>Congelar</button>
           </div>

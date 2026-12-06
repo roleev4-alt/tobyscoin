@@ -57,7 +57,7 @@ function Recomendadas() {
       sub="Diseño de cobertura + anti-popularidad. No predice números: reparte los números entre sus boletos para maximizar la probabilidad exacta de que alguno tenga premio, y evita combinaciones populares para compartir menos un premio.">
       <div className="row">
         <label className="f">Cantidad de jugadas
-          <input type="number" min="1" max="30" style={{ width: 90 }} value={n} onChange={(e) => setN(Number(e.target.value))} />
+          <input type="number" min="1" max="60" style={{ width: 90 }} value={n} onChange={(e) => setN(Number(e.target.value))} />
         </label>
         <button className="btn primary" style={{ alignSelf: "flex-end" }} disabled={busy} onClick={() => gen()}>{busy ? "Calculando…" : "Generar jugadas"}</button>
       </div>
