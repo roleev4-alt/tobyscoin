@@ -55,3 +55,15 @@ def test_api_and_live_v12():
     assert L["resumen"]["v1.2"]["jugadas"] == 5 and L["resumen"]["v1.0"]["jugadas"] == 10
     assert all("prob_3_mas" in x for x in L["registros"])
     store.clear_draws()
+
+
+def test_never_returns_excluded_patterns():
+    from app.coverage import excluded
+    import numpy as np
+    assert excluded(np.array([[1, 2, 3, 4, 20, 30], [2, 4, 12, 22, 30, 32], [1, 3, 5, 7, 9, 11], [3, 6, 9, 12, 15, 18]])).all()
+    assert not excluded(np.array([[5, 11, 14, 24, 26, 30]])).any()
+    for n in (5, 20, 50):
+        T = np.array([j["combinacion"] for j in recommend(DRAWS, n, iterations=300)["jugadas"]])
+        assert not excluded(T).any()
+        odd = (T % 2 == 1).sum(1)
+        assert ((odd >= 2) & (odd <= 4)).all()

@@ -65,10 +65,30 @@ def independent_reference(n: int) -> dict:
     return {k: 1 - (1 - sum(lp[j] for j in range(k, PICK + 1))) ** n for k in range(2, PICK + 1)}
 
 
+def _longest_run(T: np.ndarray) -> np.ndarray:
+    d = np.diff(np.sort(T, axis=1), axis=1) == 1
+    best = np.ones(len(T), dtype=int)
+    cur = np.ones(len(T), dtype=int)
+    for j in range(d.shape[1]):
+        cur = np.where(d[:, j], cur + 1, 1)
+        best = np.maximum(best, cur)
+    return best
+
+
+def excluded(T: np.ndarray) -> np.ndarray:
+    """Combinaciones que se descartan siempre por ser muy populares (mucha gente las juega):
+    4 o más números corridos, todos pares o todos impares, o todos de una misma tabla (2 a 7).
+    Descartarlas NO cambia la probabilidad de acertar: evita compartir el premio."""
+    T = np.asarray(T, dtype=int)
+    odd = st.odd_count(T)
+    one_table = np.any([np.all(T % k == 0, axis=1) for k in range(2, 8)], axis=0)
+    return (_longest_run(T) >= 4) | (odd == 0) | (odd == PICK) | one_table
+
+
 def _structure_ok(T: np.ndarray, lo: float, hi: float) -> bool:
     odd = st.odd_count(T)
     s = st.combo_sum(T)
-    return bool(((odd >= 2) & (odd <= 4)).all() and ((s >= lo) & (s <= hi)).all())
+    return bool(((odd >= 2) & (odd <= 4)).all() and ((s >= lo) & (s <= hi)).all() and not excluded(T).any())
 
 
 def recommend(history: list[Draw], n: int, seed: int = 20251001, iterations: int = 600) -> dict:
@@ -132,10 +152,13 @@ def recommend(history: list[Draw], n: int, seed: int = 20251001, iterations: int
             if pop_of(T[i:i + 1])[0] <= MAX_POPULARITY and _structure_ok(T[i:i + 1], lo, hi):
                 continue
             best_fix = None
-            for _ in range(400):
-                new_t = T[i].copy()
-                new_t[rng.integers(PICK)] = rng.choice([x for x in nums if x not in T[i]])
-                new_t = np.sort(new_t)
+            for attempt in range(800):
+                if attempt % 2:  # alterna: cambiar un número, o probar un boleto nuevo completo
+                    new_t = np.sort(rng.choice(nums, PICK, replace=False))
+                else:
+                    new_t = T[i].copy()
+                    new_t[rng.integers(PICK)] = rng.choice([x for x in nums if x not in T[i]])
+                    new_t = np.sort(new_t)
                 if any((new_t == T[k]).all() for k in range(n) if k != i):
                     continue
                 if not _structure_ok(new_t[None], lo, hi) or pop_of(new_t[None])[0] > MAX_POPULARITY:
