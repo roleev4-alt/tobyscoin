@@ -28,7 +28,7 @@ from .popularity import popularity
 from .validation import Draw
 
 VERSION = "1.2.0"
-MAX_TICKETS = 60
+MAX_TICKETS = 120
 MAX_POPULARITY = 0.35
 
 
