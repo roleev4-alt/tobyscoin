@@ -1,0 +1,25 @@
+LOTO SUPER PREMIO — 20 JUGADAS (MÉTODO v1.2) PARA EL SÁBADO 19/12/2026
+Cobertura + anti-popularidad, sin combinaciones populares. Datos: 192 sorteos hasta 16/12/2026. Hash b01909b243d9fd58
+
+OPCIÓN 001:  01 — 05 — 08 — 16 — 24 — 33   (popularidad 20/100)
+OPCIÓN 002:  01 — 11 — 20 — 23 — 28 — 33   (popularidad 17/100)
+OPCIÓN 003:  01 — 15 — 18 — 26 — 27 — 30   (popularidad 26/100)
+OPCIÓN 004:  02 — 03 — 10 — 22 — 29 — 30   (popularidad 32/100)
+OPCIÓN 005:  02 — 03 — 14 — 15 — 16 — 32   (popularidad 17/100)
+OPCIÓN 006:  02 — 06 — 13 — 17 — 24 — 29   (popularidad 26/100)
+OPCIÓN 007:  02 — 07 — 10 — 19 — 20 — 32   (popularidad 24/100)
+OPCIÓN 008:  03 — 08 — 12 — 19 — 26 — 29   (popularidad 34/100)
+OPCIÓN 009:  04 — 08 — 13 — 20 — 25 — 31   (popularidad 26/100)
+OPCIÓN 010:  04 — 09 — 11 — 14 — 19 — 22   (popularidad 33/100)
+OPCIÓN 011:  04 — 12 — 17 — 21 — 31 — 33   (popularidad 0/100)
+OPCIÓN 012:  05 — 06 — 10 — 18 — 21 — 28   (popularidad 34/100)
+OPCIÓN 013:  05 — 09 — 17 — 26 — 28 — 32   (popularidad 17/100)
+OPCIÓN 014:  06 — 07 — 08 — 14 — 27 — 33   (popularidad 25/100)
+OPCIÓN 015:  07 — 16 — 17 — 18 — 22 — 25   (popularidad 27/100)
+OPCIÓN 016:  07 — 16 — 19 — 23 — 28 — 30   (popularidad 32/100)
+OPCIÓN 017:  09 — 10 — 12 — 13 — 21 — 23   (popularidad 30/100)
+OPCIÓN 018:  10 — 11 — 16 — 24 — 27 — 31   (popularidad 26/100)
+OPCIÓN 019:  11 — 12 — 24 — 25 — 30 — 32   (popularidad 19/100)
+OPCIÓN 020:  14 — 15 — 21 — 24 — 29 — 31   (popularidad 29/100)
+
+Probabilidad exacta de que AL MENOS UN boleto tenga: 3+ 78.7% (azar 69.5%) · 4+ 9.7% (azar 9.4%) · 5+ 0.29% (azar 0.29%). 6 aciertos: 1 en 55,378.
